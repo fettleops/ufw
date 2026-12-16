@@ -1,0 +1,55 @@
+/* The firewall of a host: ufw installed, its default policies set, the rules
+   that let traffic in, and the firewall switched on, in that order, so the
+   rule that lets SSH in is in place before anything is dropped.
+   */
+
+/* `allowed` holds ufw's own rule words, as `allow` takes them. `ssh` is the
+   rule that keeps the SSH session fettle works through open, added first;
+   `none` leaves SSH to `allowed`, or closed. With `present = false` the
+   firewall is switched off and the ufw service stopped and disabled; ufw
+   and its rules stay on the host.
+   */
+role firewall(
+  allowed: [string] = [],
+  ssh: string? = "OpenSSH",
+  incoming: string = "deny",
+  outgoing: string = "allow",
+  routed: string = "deny",
+  ipv6: bool = true,
+  present: bool = true,
+)
+  package "ufw"
+
+  if present
+    /* Whether ufw filters IPv6 as well: rules added while it is `yes` are
+       added for both, so it is set before any rule.
+       */
+    val v6 = lineInFile "/etc/default/ufw"
+      line = "IPV6=${if ipv6 then "yes" else "no"}"
+      replaces = "IPV6=.*"
+
+    defaultPolicy "incoming"
+      policy = incoming
+    defaultPolicy "outgoing"
+      policy = outgoing
+    defaultPolicy "routed"
+      policy = routed
+
+    val rules = match ssh
+      none -> allowed
+      rule -> [rule] + allowed
+    for rule in rules.unique()
+      allow rule
+
+    status "active"
+      on v6 -> reload
+
+    service "ufw"
+      running = true
+      enabled = true
+  else
+    status "inactive"
+
+    service "ufw"
+      running = false
+      enabled = false

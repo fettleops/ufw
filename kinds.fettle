@@ -1,0 +1,75 @@
+/* ufw, the firewall front end of Ubuntu and Debian, as resource kinds: a
+   rule that lets traffic in, a default policy, and the firewall switched on
+   or off. Each probes with `ufw` itself, so on a host without ufw yet the
+   plan waits for a `package "ufw"` declared before it and probes again once
+   that is installed.
+   */
+
+/* One `ufw allow` rule, titled by ufw's own words for it: an application
+   profile (`OpenSSH`), a port and protocol (`443/tcp`), or a longer rule
+   (`from 10.0.0.0/8 to any port 5432 proto tcp`). `ufw show added` lists the
+   rules as the commands that added them, whether or not the firewall is on,
+   so the rule is in place when one of those lines is exactly
+   `ufw allow <rule>`; a rule must be written as that line writes it, or it
+   never converges. With `present = false` the rule is deleted. ufw adds and
+   deletes a rule for IPv4 and IPv6 alike when its `IPV6=yes`.
+   */
+kind allow(rule: string, present: bool = true)
+  probe = cmd"ufw show added"
+  ok = probe.stdout.split("\n").contains("ufw allow $rule") == present
+  val words = rule.split(" ").filter(w -> w != "")
+  apply =
+    if present then cmd"ufw allow $words"
+    else cmd"ufw delete allow $words"
+  show = if present then "allow $rule" else "delete allow $rule"
+
+/* The firewall switched on (`active`) or off (`inactive`), the plan showing
+   its state as `ufw status` reports it on its `Status:` line. `--force`
+   answers ufw's "may disrupt existing ssh connections" question, which fettle
+   has no terminal to answer: put the rule that lets SSH in before this
+   resource. `reload` is an action, run only when a trigger fires it, to put
+   a changed `/etc/default/ufw` into effect.
+   */
+kind status(state: string)
+  probe = cmd"ufw status"
+  val found = probe.stdout.split("\n")
+    .filter(l -> l.startsWith("Status: "))
+    .mkString("")
+    .replace("Status: ", "")
+  ok = found == state
+  apply = match state
+    "active" -> cmd"ufw --force enable"
+    "inactive" -> cmd"ufw disable"
+    other -> fail "ufw's status is `active` or `inactive`, not `$other`"
+  action reload = cmd"ufw reload"
+  show = "$found -> $state"
+
+/* The default policy of a direction, `incoming`, `outgoing` or `routed`: what
+   happens to traffic no rule matches, `allow`, `deny` (dropped) or `reject`
+   (refused with an answer). `ufw default` writes it to `/etc/default/ufw`,
+   and reloads the firewall when it is on. Where the file is not there yet
+   (ufw is still to be installed) the plan shows the policy as `unset`.
+   */
+kind defaultPolicy(direction: string, policy: string)
+  probe = cmd"cat /etc/default/ufw"
+  // The variable that holds the direction's policy, as an iptables target.
+  val variable = match direction
+    "incoming" -> "DEFAULT_INPUT_POLICY="
+    "outgoing" -> "DEFAULT_OUTPUT_POLICY="
+    "routed" -> "DEFAULT_FORWARD_POLICY="
+    other -> fail "a direction is `incoming`, `outgoing` or `routed`"
+  val target = probe.stdout.split("\n")
+    .filter(l -> l.startsWith(variable))
+    .mkString("")
+    .replace(variable, "")
+    .replace("\"", "")
+  val found = match target
+    "ACCEPT" -> "allow"
+    "DROP" -> "deny"
+    "REJECT" -> "reject"
+    other -> other
+  ok = found == policy
+  apply = match policy
+    "allow" | "deny" | "reject" -> cmd"ufw default $policy $direction"
+    other -> fail "a policy is `allow`, `deny` or `reject`, not `$other`"
+  show = "${if found == "" then "unset" else found} -> $policy"

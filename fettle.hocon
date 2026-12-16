@@ -1,0 +1,5 @@
+package {
+  name = "ufw"
+  description = "The ufw firewall: rules, default policies, IPv6, on and off"
+  license = "ISC"
+}
