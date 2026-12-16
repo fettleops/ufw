@@ -20,12 +20,9 @@ kind allow(rule: string, present: bool = true)
   /* A rule in ufw's full syntax is several words; a profile or a port is
      one, a profile's name spaces and all (`Nginx Full`).
      */
-  val full = ["in", "out", "from", "to", "proto", "log", "log-all"]
-    .filter(k -> rule.startsWith("$k "))
-    .length() > 0
-  val words =
-    if full then rule.split(" ").filter(w -> w != "")
-    else [rule]
+  val keywords = ["in", "out", "from", "to", "proto", "log", "log-all"]
+  val full = keywords.filter(k -> rule.startsWith("$k ")).length() > 0
+  val words = if full then rule.split(" ").filter(w -> w != "") else [rule]
   apply =
     if present then cmd"ufw allow $words"
     else cmd"ufw delete allow $words"
