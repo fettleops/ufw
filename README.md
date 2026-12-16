@@ -110,9 +110,10 @@ A rule is an application profile (`OpenSSH`, `WWW Full`; `ufw app list`
 lists them), a port and protocol (`443/tcp`, `60000:61000/udp`), or a full
 rule (`from 192.0.2.0/24 to any port 22 proto tcp`). It is in place when
 `ufw show added` lists it as `ufw allow <rule>` (a profile name with a space
-in single quotes), so write it as that command prints it; a rule ufw writes another way (`proto tcp from any to any port 80`
-is listed as `ufw allow 80/tcp`) never converges, and the run fails it with
-`did not converge`. ufw adds and deletes the rule for IPv6 as well while
+in single quotes), so write it as that command prints it. A rule ufw writes
+another way (`proto tcp from any to any port 80` is listed as
+`ufw allow 80/tcp`) never converges, and the run fails it with `did not
+converge`. ufw adds and deletes the rule for IPv6 as well while
 `IPV6=yes`. A rule is added whether the firewall is on or off.
 
 ### defaultPolicy

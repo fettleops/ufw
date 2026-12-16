@@ -10,8 +10,9 @@
    (`from 10.0.0.0/8 to any port 5432 proto tcp`). `ufw show added` lists the
    rules as the commands that added them, whether or not the firewall is on,
    so the rule is in place when one of those lines is `ufw allow <rule>`; a
-   rule must be written as that line writes it, or it never converges. With `present = false` the rule is deleted. ufw adds and
-   deletes a rule for IPv4 and IPv6 alike when its `IPV6=yes`.
+   rule must be written as that line writes it, or it never converges. With
+   `present = false` the rule is deleted. ufw adds and deletes a rule for
+   IPv4 and IPv6 alike when its `IPV6=yes`.
    */
 kind allow(rule: string, present: bool = true)
   probe = cmd"ufw show added"
