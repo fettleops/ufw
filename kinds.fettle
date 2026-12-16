@@ -17,11 +17,19 @@
 kind allow(rule: string, present: bool = true)
   probe = cmd"ufw show added"
   ok = probe.stdout.split("\n").contains("ufw allow $rule") == present
-  val words = rule.split(" ").filter(w -> w != "")
+  /* A rule in ufw's full syntax is several words; a profile or a port is
+     one, a profile's name spaces and all (`Nginx Full`).
+     */
+  val full = ["in", "out", "from", "to", "proto", "log", "log-all"]
+    .filter(k -> rule.startsWith("$k "))
+    .length() > 0
+  val words =
+    if full then rule.split(" ").filter(w -> w != "")
+    else [rule]
   apply =
     if present then cmd"ufw allow $words"
     else cmd"ufw delete allow $words"
-  show = if present then "allow $rule" else "delete allow $rule"
+  show = if present then "add" else "delete"
 
 /* The firewall switched on (`active`) or off (`inactive`), the plan showing
    its state as `ufw status` reports it on its `Status:` line. `--force`
