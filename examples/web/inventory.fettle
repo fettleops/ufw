@@ -1,0 +1,14 @@
+import ufw.{allow, firewall}
+
+/* The web server opens its own ports, beside the firewall role's rules. */
+role webServer()
+  package "nginx"
+  allow "80/tcp"
+  allow "443/tcp"
+
+group web
+  host web1 at "203.0.113.10"
+
+apply web as h ->
+  firewall(["from 10.0.0.0/8 to any port 9100 proto tcp"])
+  webServer()

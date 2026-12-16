@@ -36,7 +36,9 @@ apply web as h ->
 The first run on web1 installs ufw, keeps its default policies (incoming
 traffic dropped, outgoing allowed, routed traffic dropped), adds the rule
 that lets SSH in and the one for the Prometheus node exporter, switches the
-firewall on, and then opens the web server's ports.
+firewall on, and then opens the web server's ports. This example is the
+project in `examples/web`, which uses the package from this repository with
+`ufw { path = "../.." }`; `fettle check` there checks it.
 
 ## The firewall role
 
