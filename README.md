@@ -20,7 +20,7 @@ dependencies {
 import ufw.{allow, firewall}
 
 /* The web server opens its own ports, beside the firewall role's rules. */
-role web()
+role webServer()
   package "nginx"
   allow "80/tcp"
   allow "443/tcp"
@@ -30,7 +30,7 @@ group web
 
 apply web as h ->
   firewall(["from 10.0.0.0/8 to any port 9100 proto tcp"])
-  web()
+  webServer()
 ```
 
 The first run on web1 installs ufw, keeps its default policies (incoming
@@ -106,11 +106,11 @@ allow "8080/tcp"
 | title | — | The rule, as `ufw allow` takes it |
 | `present` | `true` | `false` deletes the rule (`ufw delete allow …`) |
 
-A rule is an application profile (`OpenSSH`, `Nginx Full`; `ufw app list`
+A rule is an application profile (`OpenSSH`, `WWW Full`; `ufw app list`
 lists them), a port and protocol (`443/tcp`, `60000:61000/udp`), or a full
 rule (`from 192.0.2.0/24 to any port 22 proto tcp`). It is in place when
-`ufw show added` lists exactly `ufw allow <rule>`, so write it as that command
-prints it; a rule ufw writes another way (`proto tcp from any to any port 80`
+`ufw show added` lists it as `ufw allow <rule>` (a profile name with a space
+in single quotes), so write it as that command prints it; a rule ufw writes another way (`proto tcp from any to any port 80`
 is listed as `ufw allow 80/tcp`) never converges, and the run fails it with
 `did not converge`. ufw adds and deletes the rule for IPv6 as well while
 `IPV6=yes`. A rule is added whether the firewall is on or off.

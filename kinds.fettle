@@ -9,20 +9,23 @@
    profile (`OpenSSH`), a port and protocol (`443/tcp`), or a longer rule
    (`from 10.0.0.0/8 to any port 5432 proto tcp`). `ufw show added` lists the
    rules as the commands that added them, whether or not the firewall is on,
-   so the rule is in place when one of those lines is exactly
-   `ufw allow <rule>`; a rule must be written as that line writes it, or it
-   never converges. With `present = false` the rule is deleted. ufw adds and
+   so the rule is in place when one of those lines is `ufw allow <rule>`; a
+   rule must be written as that line writes it, or it never converges. With `present = false` the rule is deleted. ufw adds and
    deletes a rule for IPv4 and IPv6 alike when its `IPV6=yes`.
    */
 kind allow(rule: string, present: bool = true)
   probe = cmd"ufw show added"
-  ok = probe.stdout.split("\n").contains("ufw allow $rule") == present
   /* A rule in ufw's full syntax is several words; a profile or a port is
-     one, a profile's name spaces and all (`Nginx Full`).
+     one, a profile's name spaces and all (`WWW Full`), which `ufw show
+     added` writes in single quotes.
      */
   val keywords = ["in", "out", "from", "to", "proto", "log", "log-all"]
   val full = keywords.filter(k -> rule.startsWith("$k ")).length() > 0
   val words = if full then rule.split(" ").filter(w -> w != "") else [rule]
+  val listed =
+    if !full && rule.contains(" ") then "ufw allow '$rule'"
+    else "ufw allow $rule"
+  ok = probe.stdout.split("\n").contains(listed) == present
   apply =
     if present then cmd"ufw allow $words"
     else cmd"ufw delete allow $words"
