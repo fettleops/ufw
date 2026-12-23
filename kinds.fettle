@@ -14,7 +14,7 @@
    `present = false` the rule is deleted. ufw adds and deletes a rule for
    IPv4 and IPv6 alike when its `IPV6=yes`.
    */
-kind allow(rule: string, present: bool = true)
+kind allow(rule: string)
   probe = cmd"ufw show added"
   /* A rule in ufw's full syntax is several words; a profile or a port is
      one, a profile's name spaces and all (`WWW Full`), which `ufw show
@@ -26,11 +26,12 @@ kind allow(rule: string, present: bool = true)
   val listed =
     if !full && rule.contains(" ") then "ufw allow '$rule'"
     else "ufw allow $rule"
-  ok = probe.stdout.split("\n").contains(listed) == present
-  apply =
-    if present then cmd"ufw allow $words"
-    else cmd"ufw delete allow $words"
-  show = if present then "add" else "delete"
+  val added = probe.stdout.split("\n").contains(listed)
+  ok = added
+  exists = added
+  apply = cmd"ufw allow $words"
+  remove = cmd"ufw delete allow $words"
+  show = "add"
 
 /* The firewall switched on (`active`) or off (`inactive`), the plan showing
    its state as `ufw status` reports it on its `Status:` line. `--force`

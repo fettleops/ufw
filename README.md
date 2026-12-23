@@ -155,8 +155,8 @@ installed.
 
 ## Distributions
 
-Tested on Debian 12 and Ubuntu 26.04. Any Debian or Ubuntu release that
-packages ufw, with systemd, works the same way.
+Tested on Debian 12, Ubuntu 24.04 and Ubuntu 26.04. Any Debian or Ubuntu
+release that packages ufw, with systemd, works the same way.
 
 ## License
 
